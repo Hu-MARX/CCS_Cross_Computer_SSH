@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from uuid import uuid4
 
-from .checkpoints import sync_directory
+from .checkpoints import publish_resume_copy, sync_directory
 
 
 _DIGEST = re.compile(r'[a-f0-9]{64}')
@@ -99,7 +99,7 @@ class RecoveryInput:
             state = self.validator(temporary)
             if not isinstance(state, dict) or state.get('contract') != contract:
                 raise ValueError('RECOVERY_INPUT_CONTRACT_MISMATCH: serialized experiment contract differs')
-            os.link(temporary, destination)
+            publish_resume_copy(temporary, destination)
             try:
                 sync_directory(destination.parent)
             except BaseException:

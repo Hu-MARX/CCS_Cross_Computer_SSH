@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "workers": [
+    {
+      "id": "gpu-server-1",
+      "host": "ccs-gpu-1",
+      "user": "your-linux-user",
+      "port": 22,
+      "remote_root": "/home/your-linux-user/.local/state/ccs-worker",
+      "trainctl_executable": "/home/your-linux-user/.local/share/ccs-venv/bin/trainctl",
+      "workspace_user": "your-linux-user",
+      "workspace_root": "/home/your-linux-user/.local/state/ccs-worker",
+      "workspace_executable": "/home/your-linux-user/.local/share/ccs-venv/bin/trainctl",
+      "known_hosts": "C:/Users/YOUR_WIN_USER/.ssh/known_hosts",
+      "identity_file": "C:/Users/YOUR_WIN_USER/.ssh/id_ed25519_ccs",
+      "labels": ["ubuntu22", "gpu", "rtx3090"],
+      "enabled": true
+    },
+    {
+      "id": "gpu-server-2",
+      "host": "ccs-gpu-2",
+      "user": "mlrunner",
+      "port": 22,
+      "remote_root": "/srv/ml-orchestrator",
+      "trainctl_executable": "/srv/ml-orchestrator/venv/bin/trainctl",
+      "workspace_user": "researcher",
+      "workspace_root": "/home/researcher/.local/state/ccs-workspace",
+      "workspace_executable": "/home/researcher/.local/share/ccs-venv/bin/trainctl",
+      "known_hosts": "C:/Users/YOUR_WIN_USER/.ssh/known_hosts",
+      "identity_file": "C:/Users/YOUR_WIN_USER/.ssh/id_ed25519_ccs",
+      "labels": ["ubuntu22", "gpu", "a100"],
+      "enabled": true
+    }
+  ]
+}

@@ -148,22 +148,27 @@ class LogCapture:
         self.threads = []
         for stream in ('stdout', 'stderr'):
             pipe = getattr(child, stream)
-            thread = Thread(target=self._drain, args=(pipe, run_dir, stream, segment, total), daemon=True)
+            # Both streams share a parent directory. Set up each writer on the
+            # supervisor thread so the drain threads only handle pipe I/O.
+            try:
+                writer = SegmentedWriter(run_dir, stream, segment_bytes=segment, max_stream_bytes=total)
+            except Exception as exc:
+                self.errors.append(exc)
+                pipe.close()
+                continue
+            thread = Thread(target=self._drain, args=(pipe, writer), daemon=True)
             self.threads.append(thread)
             thread.start()
 
-    def _drain(self, pipe, run_dir, stream, segment, total):
-        writer = None
+    def _drain(self, pipe, writer):
         try:
-            writer = SegmentedWriter(run_dir, stream, segment_bytes=segment, max_stream_bytes=total)
             while chunk := pipe.read(64 * 1024):
                 writer.write(chunk)
         except Exception as exc:
             self.errors.append(exc)
         finally:
             try:
-                if writer:
-                    writer.close()
+                writer.close()
             except Exception as exc:
                 self.errors.append(exc)
             pipe.close()

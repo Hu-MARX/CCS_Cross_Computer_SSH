@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "request_id": "gpu-train-plan-001",
+  "actor": {
+    "id": "local-operator",
+    "kind": "user"
+  },
+  "action": "run.submit",
+  "dry_run": true,
+  "payload": {
+    "worker_id": "worker-a",
+    "idempotency_key": "exp-resnet-seed42-run01",
+    "spec": {
+      "schema_version": 1,
+      "name": "pytorch-gpu-train-demo",
+      "project": {
+        "path": "/home/YOUR_USER/projects/my-model"
+      },
+      "runtime": {
+        "workdir": "/home/YOUR_USER/projects/my-model",
+        "environment_variables": {
+          "PYTHONUNBUFFERED": "1",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "PATH": "/home/YOUR_USER/miniconda3/envs/YOUR_TRAIN_ENV/bin:/usr/local/bin:/usr/bin:/bin",
+          "PYTHONPATH": "/home/YOUR_USER/projects/my-model",
+          "WANDB_MODE": "disabled"
+        }
+      },
+      "command": {
+        "shell": false,
+        "argv": [
+          "/home/YOUR_USER/miniconda3/envs/YOUR_TRAIN_ENV/bin/python",
+          "-u",
+          "train.py",
+          "--config",
+          "configs/baseline.yaml",
+          "--epochs",
+          "50",
+          "--seed",
+          "42",
+          "--output-dir",
+          "outputs/exp-resnet-seed42-run01"
+        ]
+      },
+      "resources": {
+        "gpu_index": 0,
+        "max_duration_seconds": 86400,
+        "max_queue_seconds": 3600
+      },
+      "outputs": {
+        "checkpoint_glob": "outputs/exp-resnet-seed42-run01/checkpoints/*.ckpt",
+        "artifact_glob": "outputs/exp-resnet-seed42-run01/*.json"
+      },
+      "task": {
+        "kind": "train",
+        "inputs": []
+      },
+      "automation": {
+        "max_attempts": 1,
+        "allowed_actions": [
+          "wait",
+          "complete"
+        ]
+      }
+    }
+  }
+}

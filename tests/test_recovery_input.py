@@ -80,6 +80,23 @@ class RecoveryInputTests(unittest.TestCase):
             self.assertEqual(result['source']['kind'], 'task-checkpoint')
             self.assertEqual(result['source']['import_id'], 'import_' + 'b' * 32)
 
+    def test_destination_created_during_validation_is_preserved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, _, env = self.gated(root)
+            destination = root / 'resume.ckpt'
+
+            def concurrent_publish(path):
+                state = self.validator(path)
+                destination.write_bytes(b'already published')
+                return state
+
+            with self.assertRaises(FileExistsError):
+                RecoveryInput(concurrent_publish, env).select(destination, self.contract)
+            self.assertEqual(destination.read_bytes(), b'already published')
+            self.assertEqual(source.read_bytes(), self.payload)
+            self.assertFalse(list(root.glob('*.partial')))
+
     def test_report_mismatch_is_rejected_before_deserialization(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

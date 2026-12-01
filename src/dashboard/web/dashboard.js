@@ -92,6 +92,7 @@ function configValue(value){
   if(value===null||value===undefined)return "未记录";
   if(typeof value==="boolean")return value?"是":"否";
   if(nums(value))return value!==0&&Math.abs(value)<0.001?value.toExponential(3):fmt(value,6);
+  if(typeof value==="object")return JSON.stringify(value);
   return String(value);
 }
 function renderConfiguration(d){
@@ -101,6 +102,7 @@ function renderConfiguration(d){
   const basis={submitted:"提交配置",recorded:"启动记录",frozen_code:"冻结源码核对",derived:"条件推导",not_recorded:"未记录"};
   text("config-note",available?"来源已核对 · 配置值与实时观测分开显示；源码推导不等于读取了运行中的优化器状态。":config.state==="invalid"?"配置证据校验失败，不显示旧参数："+(config.error||""):"此任务尚无已核对配置记录，不沿用其他任务参数。");
   for(const [id,key] of [["config-optimizer","optimizer"],["config-batch","batch_size"],["config-accum","grad_accum"],["config-effective","effective_batch"],["config-lr","lr"],["config-precision","precision"]])text(id,configValue((byKey[key]||{}).value));
+  if(byKey.optimizer&&typeof byKey.optimizer.value==="object"&&byKey.optimizer.value!==null)text("config-optimizer",byKey.optimizer.value.type||configValue(byKey.optimizer.value));
   $("config-values").replaceChildren();
   for(const p of params){const row=document.createElement("tr");for(const value of [p.group+" / "+p.label,configValue(p.value),basis[p.basis]||p.basis,(p.source_files||[]).join(" · ")+(p.note?" — "+p.note:"")]){const cell=document.createElement("td");cell.textContent=value;row.append(cell);}$("config-values").append(row);}
   $("config-sources").replaceChildren();
@@ -317,10 +319,30 @@ function render(d){
       const metrics=p.metrics||{}, completed=metrics['train/completed_epochs'];
       text("epoch-note",`完整 fit 逐轮训练 · 已完成 ${fmt(completed)} 轮 · 本轮 ${fmt(metrics['train/epoch_batch'])} / ${fmt(metrics['train/epoch_batches'])} batch`);
       if(nums(completed)&&nums(d.epochs))$("epoch-progress").value=100*completed/d.epochs;
+    }else if(lm.epoch_basis==="reported_pqr3d"){
+      const metrics=p.metrics||{},done=metrics['progress/completed'],total=metrics['progress/total'];
+      text("epoch-note",`完整训练集逐轮训练 · 本轮 ${fmt(metrics['train/epoch_batch'])} / ${fmt(metrics['train/epoch_batches'])} 优化器更新 · 尾批按配方补齐`);
+      if(nums(done)&&nums(total)&&total>0)$("epoch-progress").value=done/total*100;
+    }else if(lm.epoch_basis==="reported_epoch"){
+      const metrics=p.metrics||{},done=metrics['progress/completed'],total=metrics['progress/total'];
+      text("epoch-note",`训练器上报轮次 · 本轮 ${fmt(metrics['train/epoch_batch'])} / ${fmt(metrics['train/epoch_batches'])} 更新 · 时序采样不保证逐帧遍历`);
+      if(nums(done)&&nums(total)&&total>0)$("epoch-progress").value=done/total*100;
     }else text("epoch-note","名义 epoch 由已记录更新步数换算；时序采样不是完整遍历");
     text("observed","指标来自训练 JSON 日志 · 最近采集 "+date(lm.collected_at)+(lm.fresh?"":" · 指标可能过期"));
     text("progress-state",lm.error?"日志采集异常":lm.has_more?"补齐历史日志":lm.fresh?"已采集训练指标":"等待新指标");
     text("metrics-note","loss、step 和学习率来自训练记录；时间为本机采集时间，横轴为全局 batch 步数，优化器实际更新次数单独显示；不是验证精度。"+(lm.error?" 采集错误："+lm.error:""));
+    if(lm.epoch_basis==="reported_evaluation"){
+      const ev=d.evaluation||{},metrics=p.metrics||{};
+      const done=metrics['progress/completed'],total=metrics['progress/total'];
+      const stages={receiver_loading:"加载协同模型",cooperative_inference:"验证集推理",metrics_running:"计算官方指标",completed_pqr_native_c0_official1490_validation:"验证完成",failed_metrics:"指标计算失败",failed:"验证失败"};
+      text("epoch-label","验证帧进度");text("epoch",fmt(done)+" / "+fmt(total));
+      if(nums(done)&&nums(total)&&total>0)$("epoch-progress").value=100*done/total;
+      text("epoch-note",(stages[ev.stage]||ev.stage||"等待验证日志")+(nums(ev.eta_seconds)?" · 推理预计剩余 "+fmt(ev.eta_seconds/60,1)+" 分钟":""));
+      text("step","已推理帧 "+fmt(done));
+      text("observed","验证 JSON 日志 · 最近采集 "+date(lm.collected_at)+(lm.fresh?"":" · 记录可能过期"));
+      text("progress-state",lm.error?"验证日志采集异常":lm.has_more?"补齐验证日志":lm.fresh?"已采集验证进度":"等待验证进度");
+      text("metrics-note","本任务进行固定模型验证，不产生训练 loss 或优化器更新。帧数和 ETA 来自验证日志；推理1490帧完成后仍需计算官方指标。"+(lm.error?" 采集错误："+lm.error:""));
+    }
   }
   text("heartbeat","采样距今 "+fmt(d.sample_age_seconds)+" 秒");
   const m=d.monitor||{}, health=m.health||{}, gpu=(health.gpu||[]).find(g=>String(g.index)==="0")||{},cpu=health.cpu||{},memory=health.memory||{};

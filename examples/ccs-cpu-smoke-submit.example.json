@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "request_id": "cpu-smoke-plan-001",
+  "actor": {
+    "id": "local-operator",
+    "kind": "user"
+  },
+  "action": "run.submit",
+  "dry_run": true,
+  "payload": {
+    "worker_id": "worker-a",
+    "idempotency_key": "cpu-smoke-001",
+    "spec": {
+      "schema_version": 1,
+      "name": "ccs-cpu-smoke",
+      "project": {
+        "repository": "local-smoke"
+      },
+      "runtime": {
+        "workdir": "/home/ccs-runner/ccs-workloads/smoke-001"
+      },
+      "command": {
+        "shell": false,
+        "argv": [
+          "python3",
+          "-c",
+          "from pathlib import Path; import json; value={'message':'hello from CCS'}; Path('ccs-smoke-output.json').write_text(json.dumps(value), encoding='utf-8'); print(json.dumps(value))"
+        ]
+      },
+      "resources": {
+        "gpu_index": null,
+        "max_duration_seconds": 30
+      },
+      "outputs": {
+        "artifact_glob": "ccs-smoke-output.json"
+      },
+      "task": {
+        "kind": "analysis",
+        "inputs": []
+      },
+      "automation": {
+        "max_attempts": 1,
+        "allowed_actions": [
+          "wait",
+          "complete"
+        ]
+      }
+    }
+  }
+}

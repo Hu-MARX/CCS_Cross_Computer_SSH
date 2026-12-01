@@ -179,11 +179,11 @@ class WorkerTests(WorkerFixture, unittest.TestCase):
 
         artifacts = self.store.artifacts(run, path=str(checkpoint))
 
-        self.assertEqual(artifacts, [{
-            'path': str(checkpoint),
-            'size': 10,
-            'sha256': '47320987f9a49d5b00119b960f247a956773f57543982b8bfcb6da5bb3afd9ef',
-        }])
+        self.assertEqual(len(artifacts), 1)
+        self.assertTrue(checkpoint.samefile(artifacts[0]['path']))
+        self.assertEqual(artifacts[0]['size'], 10)
+        self.assertEqual(artifacts[0]['sha256'],
+                         '47320987f9a49d5b00119b960f247a956773f57543982b8bfcb6da5bb3afd9ef')
 
     def test_independent_processes_submit_once(self):
         arguments = (self.directory.name, self.spec("print('once')").to_dict())

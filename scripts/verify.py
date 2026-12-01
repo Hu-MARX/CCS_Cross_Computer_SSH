@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import unittest
 
 
@@ -157,6 +158,18 @@ def load_group(group: str, root: Path = ROOT) -> unittest.TestSuite:
     return suite
 
 
+def temp_hardlink_capability() -> dict:
+    """Describe the verification temp volume and token, independent of test outcomes."""
+    with tempfile.TemporaryDirectory(prefix='ccs-fs-probe-') as directory:
+        source = Path(directory) / 'source'
+        source.touch()
+        try:
+            os.link(source, source.with_name('link'))
+        except OSError as exc:
+            return {'available': False, 'errno': exc.errno, 'winerror': getattr(exc, 'winerror', None)}
+    return {'available': True}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--group', choices=(*GROUPS, 'all'), default='core')
@@ -178,6 +191,8 @@ def main(argv: list[str] | None = None) -> int:
         os.environ['PYTHONPATH'] = str(ROOT / 'src')
         os.chdir(ROOT)
         groups = GROUPS if args.group == 'all' else (args.group,)
+        if 'core' in groups:
+            report['filesystem'] = {'temp_hardlink': temp_hardlink_capability()}
         selected = {str(path) for group in groups for path in selected_modules(group)}
         report['excluded_modules'] = [str(path.relative_to(ROOT)) for path in selected_modules('all')
                                       if str(path) not in selected]

@@ -4,10 +4,11 @@
 
 ## 第一次使用
 
-1. 阅读仓库首页 [README](../README.md)，了解 CCS 的控制面与能力边界。
-2. 按 [安装说明](INSTALL.md) 安装本机 controller/SDK，以及按需安装 MCP、部署 Worker 和配置固定 SSH 主机密钥。
-3. 按 [操作指南](OPERATION-GUIDE.md) 从离线诊断、只读 Worker 事实开始，再明确选择 Worker，预演并确认一次已授权 Run。
-4. 根据 [支持与验收矩阵](SUPPORT-MATRIX.md) 区分声明兼容与实际验证；升级前阅读 [发布与回退](RELEASING.md)。
+1. 推荐直接阅读一站式入门手册：[主机与从机完整安装配置与操作手册](../使用说明-主机与从机完整手册.md)（含从机免 root 部署、SSH/跳板机、主机配置、PyTorch GPU 提交模板与看板）。
+2. 阅读仓库首页 [README](../README.md)，了解 CCS 的控制面与能力边界。
+3. 按 [安装说明](INSTALL.md) 安装本机 controller/SDK，以及按需安装 MCP、部署 Worker 和配置固定 SSH 主机密钥。
+4. 按 [操作指南](OPERATION-GUIDE.md) 从离线诊断、只读 Worker 事实开始，再明确选择 Worker，预演并确认一次已授权 Run。
+5. 根据 [支持与验收矩阵](SUPPORT-MATRIX.md) 区分声明兼容与实际验证；升级前阅读 [发布与回退](RELEASING.md)。
 
 ## 按场景查找
 

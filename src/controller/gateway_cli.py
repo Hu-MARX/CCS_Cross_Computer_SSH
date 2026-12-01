@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,26 @@ from . import __version__
 
 
 MAX_REQUEST_BYTES = 20 * 1024 * 1024
+
+
+def _ssh_connect_timeout(value: str) -> int:
+    try:
+        seconds = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError('SSH connection timeout must be an integer') from exc
+    if not 1 <= seconds <= 600:
+        raise argparse.ArgumentTypeError('SSH connection timeout must be between 1 and 600 seconds')
+    return seconds
+
+
+def _ssh_command_timeout(value: str) -> int:
+    try:
+        seconds = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError('SSH command timeout must be an integer') from exc
+    if not 1 <= seconds <= 3600:
+        raise argparse.ArgumentTypeError('SSH command timeout must be between 1 and 3600 seconds')
+    return seconds
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -33,6 +54,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument('--port', type=int)
     parser.add_argument('--known-hosts')
     parser.add_argument('--identity-file')
+    parser.add_argument('--ssh-connect-timeout', type=_ssh_connect_timeout, default=10,
+                        help='SSH connection/handshake timeout in seconds (1-600; default: 10)')
+    parser.add_argument('--ssh-command-timeout', type=_ssh_command_timeout, default=None,
+                        help='Local SSH command exchange budget in seconds (1-3600; default: connection timeout + 30); not a remote Run limit')
     parser.add_argument('--workspace-user')
     parser.add_argument('--workspace-root')
     parser.add_argument('--workspace-executable')
@@ -104,9 +129,13 @@ def _worker_targets(args):
         config = {'schema_version': 1, 'workers': [{'id': args.host, 'host': args.host}]}
     else:
         config = _fleet_config(args.fleet)
+    ssh_options = {'connect_timeout': args.ssh_connect_timeout}
+    if getattr(args, 'ssh_command_timeout', None) is not None:
+        ssh_options['command_timeout'] = args.ssh_command_timeout
     try:
         directory = directory_from_config(
-            config, OpenSSHRunner, remote_root=args.remote_root, user=args.user, port=args.port,
+            config, partial(OpenSSHRunner, **ssh_options),
+            remote_root=args.remote_root, user=args.user, port=args.port,
             known_hosts=args.known_hosts, identity_file=args.identity_file,
             workspace_user=args.workspace_user, workspace_root=args.workspace_root,
             workspace_executable=args.workspace_executable,

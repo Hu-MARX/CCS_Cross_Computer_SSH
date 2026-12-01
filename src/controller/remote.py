@@ -79,6 +79,7 @@ class OpenSSHRunner:
 
     def __init__(self, host: str, *, remote_root: str = "/srv/ml-orchestrator", port: int | None = None,
                  user: str | None = None, known_hosts: str | None = None, connect_timeout: int = 10,
+                 command_timeout: int | None = None,
                  command_runner: Callable[..., Any] | None = None, identity_file: str | None = None,
                  trainctl_executable: str = 'trainctl', transfer_runner: Callable[..., Any] | None = None):
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:-]*", host):
@@ -91,6 +92,8 @@ class OpenSSHRunner:
             raise ValueError("remote_root must be an absolute POSIX path")
         if trainctl_executable != 'trainctl' and not trainctl_executable.startswith('/'):
             raise ValueError('trainctl_executable must be trainctl or an absolute POSIX path')
+        if command_timeout is not None and (type(command_timeout) is not int or not 1 <= command_timeout <= 3600):
+            raise ValueError('SSH command timeout must be an integer between 1 and 3600 seconds')
         self.host = host
         self.remote_root = remote_root.rstrip("/") or "/"
         self.port = port
@@ -98,6 +101,7 @@ class OpenSSHRunner:
         self.known_hosts = known_hosts
         self.identity_file = identity_file
         self.connect_timeout = connect_timeout
+        self.command_timeout = command_timeout
         self.trainctl_executable = trainctl_executable
         self._command_runner = command_runner or subprocess.run
         self._bounded_commands = command_runner is None
@@ -492,7 +496,8 @@ class OpenSSHRunner:
         if self.identity_file:
             ssh_args += ["-i", self.identity_file, "-o", "IdentitiesOnly=yes"]
         remote_command = " ".join(shlex.quote(str(token)) for token in remote_argv)
-        command_timeout = timeout if timeout is not None else self.connect_timeout + 30
+        command_timeout = (timeout if timeout is not None else
+                           self.command_timeout if self.command_timeout is not None else self.connect_timeout + 30)
         budget = getattr(self._observation_local, 'budget', None)
         cancel_event = budget[1] if budget else None
         if budget:

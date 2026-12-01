@@ -1,6 +1,6 @@
-# CCS 0.6.1 操作指南
+# CCS 0.6.3 操作指南
 
-本指南从已安装的 CCS 和已部署的 Linux Worker 开始。安装、SSH 身份与固定主机密钥配置见 [安装说明](INSTALL.md)；完整输入、输出和能力要求见 [动作契约](ACTION-CONTRACTS.md)。示例中的 `C:\path\to\CCS`、`worker-a`、`worker-b` 和远端目录都需要替换为自己的配置。
+本指南从已安装的 CCS 和已部署的 Linux Worker 开始。完整入门与主从端配置请先看 [使用说明-主机与从机完整手册](../使用说明-主机与从机完整手册.md) 或 [安装说明](INSTALL.md)；完整输入、输出和能力要求见 [动作契约](ACTION-CONTRACTS.md)。示例中的 `C:\path\to\CCS`、`worker-a`、`worker-b` 和远端目录都需要替换为自己的配置。
 
 CCS 管理 Worker 池中的独立 Run。由调用方明确选择 Worker、命令和检查点；一个 Run 跨两台机器的 NCCL/DeepSpeed 协调启动尚未实现。不要向正在进行其他训练、尚未授权使用的机器提交示例。
 
@@ -355,4 +355,4 @@ $preview.data | ConvertTo-Json -Depth 30
 
 可选 Windows 看板的启动/关闭和数据来源见 [Windows 只读看板](WINDOWS-DASHBOARD.md)。默认只监听 `127.0.0.1:8765`，访问令牌保存在本机私有状态中；不要分享含令牌的链接或上传状态文件。关闭网页、停止看板和停止远端训练是不同操作。
 
-本指南说明 0.6.1 的使用契约；实际 Windows、Linux、真实 SSH/Worker 和训练恢复验收范围以 [支持矩阵](SUPPORT-MATRIX.md) 中的证据为准。
+本指南说明 0.6.3 的使用契约；实际 Windows、Linux、真实 SSH/Worker 和训练恢复验收范围以 [支持矩阵](SUPPORT-MATRIX.md) 中的证据为准。

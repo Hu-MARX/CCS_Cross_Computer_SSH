@@ -8,6 +8,7 @@ import os
 import hashlib
 import threading
 import time
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -260,7 +261,7 @@ def main(argv=None):
             parser.error('Fleet configuration exceeds 1 MiB')
         fleet_value = json.loads(args.fleet.read_text(encoding='utf-8-sig'))
         worker_directory = directory_from_config(
-            fleet_value, OpenSSHRunner, known_hosts=str(args.known_hosts),
+            fleet_value, partial(OpenSSHRunner, connect_timeout=60), known_hosts=str(args.known_hosts),
             identity_file=str(args.identity_file),
         )
         primary_worker = worker_directory.default_worker_id
@@ -276,7 +277,7 @@ def main(argv=None):
     else:
         remote = OpenSSHRunner(args.host, user=args.user, remote_root=args.remote_root,
             trainctl_executable=args.trainctl_executable,
-            known_hosts=str(args.known_hosts), identity_file=str(args.identity_file))
+            known_hosts=str(args.known_hosts), identity_file=str(args.identity_file), connect_timeout=60)
     directory = root / 'data/dashboard'
     database = root / 'data/orchestrator.db'
     repository = RunRepository(database)

@@ -1,6 +1,8 @@
-# CCS 0.6.1 安装说明
+# CCS 0.6.3 安装说明
 
 本指南安装 Windows 控制端和可信 Linux worker，并生成本地 MCP 配置。控制端可以与训练环境分开安装。CCS 核心运行时没有第三方依赖；PyTorch、CUDA、Lightning 等由每个训练任务指定的环境提供。
+
+> 如果你是通过压缩包收到本软件的新用户，推荐阅读更详细的一站式教程：[使用说明-主机与从机完整手册](../使用说明-主机与从机完整手册.md)（包含离线压缩包解压、Conda/`uv` 准备 Python 3.11、跳板机 `ProxyJump` 和常见避坑指南）。
 
 ## 1. 准备环境
 
@@ -27,14 +29,14 @@ $CcsPython = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $CcsPython -m controller.gateway_cli doctor --python $CcsPython --cwd $CcsRoot
 ```
 
-预期版本为 `0.6.1`；`doctor` 返回的 `data.ok` 应为 `true`。以下命令也可以离线使用，不要求配置 SSH 或运行数据库：
+预期版本为 `0.6.3`；`doctor` 返回的 `data.ok` 应为 `true`。以下命令也可以离线使用，不要求配置 SSH 或运行数据库：
 
 ```powershell
 & $CcsPython -m controller.gateway_cli describe
 & $CcsPython -m controller.gateway_cli describe --schema request
 ```
 
-本指南使用绝对解释器及模块入口，不依赖当前终端是否激活虚拟环境。源码可编辑安装要求保留克隆目录；移动目录后应重新安装。安装发布包时，也可在独立虚拟环境中执行 `python -m pip install /absolute/path/to/cross_computer_ssh-0.6.1-py3-none-any.whl`。
+本指南使用绝对解释器及模块入口，不依赖当前终端是否激活虚拟环境。源码可编辑安装要求保留克隆或解压后的目录；移动目录后应重新安装。如果你使用本地压缩包分发，只需解压到固定目录并 `Set-Location` 进入该目录即可，无需 `git clone`。安装发布包时，也可在独立虚拟环境中执行 `python -m pip install /absolute/path/to/cross_computer_ssh-0.6.3-py3-none-any.whl`。
 
 ## 3. Linux worker：普通账号与独立目录
 

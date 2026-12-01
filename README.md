@@ -2,7 +2,9 @@
 
 CCS 是通过 SSH 管理可信 Linux worker 的执行层。它为本地 Agent、Python 程序和人工操作者提供统一的 JSON 接口，支持长任务、worker 状态查询、事件与日志读取、检查点迁移、受控工作区操作和审计记录。
 
-当前源码候选版本为 **0.6.3**；发布及验收边界见 [0.6.3 记录](docs/RELEASE-0.6.3.md)。控制端、CLI 和 Python SDK 只依赖 Python 标准库；可选 MCP 适配器通过 stdio 接入。
+当前源码版本为 **0.6.3**；发布及验收边界见 [0.6.3 记录](docs/RELEASE-0.6.3.md)。控制端、CLI 和 Python SDK 只依赖 Python 标准库；可选 MCP 适配器通过 stdio 接入。
+
+> **同门 / 新用户请直接从这里开始**：阅读 [使用说明-主机与从机完整手册.md](使用说明-主机与从机完整手册.md)，包含**从机端（Linux GPU 服务器）免 root 安装、SSH 免密与跳板机配置、主机端安装配置、真实 Conda/PyTorch GPU 训练任务提交模板、本地 Web 看板、AI 助手 MCP 接入及常见问题速查**。
 
 ## 能做什么
 
@@ -59,6 +61,7 @@ Copy-Item .\config\worker-pool.example.json .\config\worker-pool.json
 
 | 目标 | 文档 |
 | --- | --- |
+| **主机与从机完整安装配置与操作手册（推荐首选）** | [使用说明-主机与从机完整手册](使用说明-主机与从机完整手册.md) |
 | 安装控制端、Linux worker、SSH 与 MCP | [INSTALL](docs/INSTALL.md) |
 | 查询、提交、跟踪、取消、恢复及排错 | [操作指南](docs/OPERATION-GUIDE.md) |
 | 完整文档导航 | [文档索引](docs/INDEX.md) |

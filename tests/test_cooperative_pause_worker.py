@@ -214,7 +214,7 @@ from pathlib import Path
 from trainctl.checkpoints import CheckpointStore
 from trainctl.pause_control import checkpoint_and_pause, request_digest, TrainingPaused
 directory = Path(os.environ['TRAINCTL_RUN_DIR'])
-declaration = json.loads((directory / 'spec.json').read_text())['task']['pause']
+declaration = json.loads((directory / 'spec.json').read_text(encoding='utf-8'))['task']['pause']
 checkpoints = Path(os.environ['TRAINCTL_CHECKPOINT_DIR'])
 while not (directory / 'pause-request.json').exists():
     time.sleep(0.02)
@@ -237,7 +237,7 @@ except TrainingPaused:
     if mode == 'crash':
         raise SystemExit(7)
     if mode == 'corrupt':
-        ack = json.loads((directory / 'pause-ack.json').read_text())
+        ack = json.loads((directory / 'pause-ack.json').read_text(encoding='utf-8'))
         path = Path(ack['checkpoint']['path'])
         raw = path.read_bytes()
         path.write_bytes(bytes((raw[0] ^ 1,)) + raw[1:])
@@ -292,10 +292,12 @@ except TrainingPaused:
         self.assertFalse(result['pause']['safe_to_resume'])
 
     def test_corrupt_checkpoint_with_ack_and_exit_85_is_failed(self):
+        self.root = self.root / '暂停恢复'
+        self.root.mkdir()
         run_id = self.submit(pause=True, code=self.trainer('corrupt'), start=True)
         self.store.pause(run_id, 'planned maintenance', 'corrupt-pause')
         result = self.wait(run_id)
-        self.assertEqual(result['status'], 'FAILED')
+        self.assertEqual((result['status'], result['exit_code']), ('FAILED', 85))
         self.assertTrue(result['error'].startswith('PAUSE_ACK_INVALID'))
         self.assertFalse(result['pause']['safe_to_resume'])
 

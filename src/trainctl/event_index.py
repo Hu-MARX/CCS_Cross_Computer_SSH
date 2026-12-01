@@ -8,6 +8,16 @@ from pathlib import Path
 from uuid import uuid4
 
 
+def _sqlite_i64(value: int) -> int:
+    folded = int(value)
+    if folded < 0:
+        folded &= (1 << 64) - 1
+    else:
+        while folded >= (1 << 64):
+            folded = (folded & ((1 << 64) - 1)) ^ (folded >> 64)
+    return folded - (1 << 64) if folded >= (1 << 63) else folded
+
+
 def synchronize(path: Path, *, repair_tail: bool = False):
     """Called under events.lock. Stream a legacy file once; index later appends only.
 
@@ -27,7 +37,7 @@ def synchronize(path: Path, *, repair_tail: bool = False):
         current = db.execute('SELECT indexed_bytes,last_seq,device,inode,observed_size,mtime_ns '
                              'FROM metadata WHERE id=1').fetchone()
         size = stat.st_size if stat else 0
-        identity = (stat.st_dev, stat.st_ino) if stat else (0, 0)
+        identity = (_sqlite_i64(stat.st_dev), _sqlite_i64(stat.st_ino)) if stat else (0, 0)
         rebuild = (current is None or current[0] > size or current[2:4] != identity or
                    (current[4] == size and stat and current[5] != stat.st_mtime_ns))
         if rebuild:
@@ -60,7 +70,8 @@ def synchronize(path: Path, *, repair_tail: bool = False):
                     offset += len(raw)
         stat = path.stat() if path.exists() else None
         db.execute('INSERT OR REPLACE INTO metadata VALUES (1,?,?,?,?,?,?)',
-                   (offset, last_seq, stat.st_dev if stat else 0, stat.st_ino if stat else 0,
+                   (offset, last_seq, _sqlite_i64(stat.st_dev) if stat else 0,
+                    _sqlite_i64(stat.st_ino) if stat else 0,
                     stat.st_size if stat else 0, stat.st_mtime_ns if stat else 0))
         db.commit()
         return db, offset, last_seq
@@ -74,6 +85,6 @@ def record_append(db, path: Path, seq: int, offset: int, length: int):
     stat = path.stat()
     db.execute('INSERT INTO offsets VALUES (?,?,?)', (seq, offset, length))
     db.execute('UPDATE metadata SET indexed_bytes=?,last_seq=?,device=?,inode=?,observed_size=?,mtime_ns=? '
-               'WHERE id=1', (offset + length, seq, stat.st_dev, stat.st_ino,
+               'WHERE id=1', (offset + length, seq, _sqlite_i64(stat.st_dev), _sqlite_i64(stat.st_ino),
                               stat.st_size, stat.st_mtime_ns))
     db.commit()

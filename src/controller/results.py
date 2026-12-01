@@ -118,6 +118,19 @@ def age(value):
 
 def observation_fresh(state):
     latest, monitor = state.get('latest') or {}, state.get('monitor') or {}
+    if latest.get('lifecycle_source') == 'CCS run.snapshot':
+        lifecycle = state.get('lifecycle_observation') or {}
+        binding = (state.get('configuration') or {}).get('log_bridge') or {}
+        return (binding.get('format') == 'pqr3d_progress_v1'
+                and lifecycle.get('source') == 'CCS run.snapshot'
+                and lifecycle.get('run_id') == state.get('run_id')
+                and lifecycle.get('worker_id') == binding.get('worker_id')
+                and lifecycle.get('status') == latest.get('status')
+                and lifecycle.get('heartbeat_at') == latest.get('at')
+                and latest.get('observation_state') == 'fresh'
+                and (state.get('log_metrics') or {}).get('fresh') is True
+                and all(age(t) is not None and age(t) <= 90
+                        for t in (lifecycle.get('collected_at'), lifecycle.get('heartbeat_at'))))
     stamps = [monitor.get('observed_at'), *[state.get('last_success', {}).get(k) for k in ('samples', 'monitor', 'alerts')]]
     if latest.get('status') not in TERMINAL:
         stamps.append(latest.get('at'))
@@ -138,7 +151,9 @@ def task_result(state):
                           'result': latest.get('execution_result')},
             'observation': {'state': 'fresh' if fresh else 'stale', 'sample_at': latest.get('at'),
                             'polled_at': state.get('polled_at'), 'cursor': state.get('cursor', 0),
-                            'source': 'worker_samples_via_local_cache'},
+                            'source': ('run_snapshot_and_bound_stdout_via_local_cache'
+                                       if latest.get('lifecycle_source') == 'CCS run.snapshot'
+                                       else 'worker_samples_via_local_cache')},
             'progress': {'phase': latest.get('phase'), 'step': latest.get('step'),
                          'completed': values.get('progress/completed'), 'total': values.get('progress/total'),
                          'epoch': latest.get('epoch')},

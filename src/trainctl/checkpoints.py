@@ -37,6 +37,16 @@ def sync_directory(path: Path) -> None:
             os.close(fd)
 
 
+def publish_resume_copy(temporary: Path, destination: Path) -> None:
+    """Publish a verified sibling file atomically and refuse an existing target."""
+    if os.name == 'nt':
+        # Windows rename refuses an existing destination, including a racing writer's file.
+        os.rename(temporary, destination)
+    else:
+        # POSIX rename would replace it. Linking preserves exclusive publication.
+        os.link(temporary, destination)
+
+
 class CheckpointStore:
     """One writer per directory; metadata publication is the commit point."""
     def __init__(self, directory: str | Path, *, keep: int = 3, min_free_bytes: int = 5 * 1024**3):
@@ -156,8 +166,7 @@ class CheckpointStore:
                     raise ValueError('Resume copy digest mismatch')
                 with temporary.open('r+b') as stream:
                     os.fsync(stream.fileno())
-                # Exclusive publication, even if another reader chose this destination.
-                os.link(temporary, destination)
+                publish_resume_copy(temporary, destination)
                 sync_directory(destination.parent)
             finally:
                 temporary.unlink(missing_ok=True)

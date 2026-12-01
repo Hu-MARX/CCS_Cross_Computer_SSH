@@ -119,6 +119,18 @@ test('full-fit epoch and receipt rendering never claims nominal coverage or bina
   assert.equal(p.elements.get('updates').textContent,'4,908');
 });
 
+test('signature-bound optimizer progress shows the reported epoch cursor and exact step ratio',()=>{
+  const p=page(),d=state();d.epochs=72;d.latest.epoch=1;d.latest.step=580;
+  d.latest.metrics={'train/completed_epochs':1,'train/epoch_batch':236,
+    'train/epoch_batches':344,'progress/completed':580,'progress/total':24768};
+  d.log_metrics={epoch_basis:'reported_epoch',collected_at:'2026-10-16T00:00:00Z',fresh:true};
+  p.render(d);
+  assert.equal(p.elements.get('epoch').textContent,'2 / 72');
+  assert.match(p.elements.get('epoch-note').textContent,/训练器上报.*236.*344.*更新/);
+  assert.equal(p.elements.get('epoch-progress').value,580/24768*100);
+  assert.doesNotMatch(p.elements.get('epoch-note').textContent,/完整 fit/);
+});
+
 test('initial refresh follows active run instead of completed startup primary',async()=>{
   const p=page();
   await p.run(`busy=false; globalThis.calls=[]; globalThis.shown=[];

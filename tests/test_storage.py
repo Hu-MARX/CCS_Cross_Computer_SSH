@@ -1,12 +1,15 @@
+import io
 import json
 import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import current_thread
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from trainctl.logs import SegmentedWriter, read_log, log_limits
+from trainctl.logs import LogCapture, SegmentedWriter, read_log, log_limits
 from trainctl.run_store import RunStore
 from trainctl.storage import maintain
 from trainctl.telemetry import Telemetry
@@ -23,6 +26,20 @@ class LogTests(unittest.TestCase):
 
     def writer(self, segment=7, maximum=10000):
         return SegmentedWriter(self.root, 'stdout', segment_bytes=segment, max_stream_bytes=maximum)
+
+    def test_log_writers_initialize_on_one_thread_and_drain_both_streams(self):
+        setup_threads = []
+
+        def open_writer(*args, **kwargs):
+            setup_threads.append(current_thread())
+            return SegmentedWriter(*args, **kwargs)
+
+        child = SimpleNamespace(stdout=io.BytesIO(b'out'), stderr=io.BytesIO(b'err'))
+        with patch('trainctl.logs.SegmentedWriter', side_effect=open_writer):
+            LogCapture(child, self.root, {}).finish()
+        self.assertEqual(setup_threads, [current_thread(), current_thread()])
+        self.assertEqual(read_log(self.root, 'stdout', terminal=True)['text'], 'out')
+        self.assertEqual(read_log(self.root, 'stderr', terminal=True)['text'], 'err')
 
     def test_cross_segments_utf8_resume_and_reopen(self):
         expected = '训练🚀第1步\n' * 100

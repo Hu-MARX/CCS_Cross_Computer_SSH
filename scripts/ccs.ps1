@@ -5,10 +5,12 @@ if ($CommandArgs.Count -eq 0) {
 }
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourceRoot = Join-Path $projectRoot 'src'
+$localPython = Join-Path $projectRoot '.venv\Scripts\python.exe'
+$pythonExe = if (Test-Path -LiteralPath $localPython) { $localPython } else { 'python' }
 $previousPythonPath = $env:PYTHONPATH
 try {
     $env:PYTHONPATH = $sourceRoot
-    & python -m controller.gateway_cli @CommandArgs
+    & $pythonExe -m controller.gateway_cli @CommandArgs
     exit $LASTEXITCODE
 }
 finally {
